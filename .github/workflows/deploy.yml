@@ -95,10 +95,23 @@ jobs:
           cache-to: type=gha,mode=max
           no-cache: ${{ github.event.inputs.no_cache == 'true' }}
 
+      - name: Build shop image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./containers/shop/Dockerfile
+          push: false
+          load: true
+          tags: fatbigquiz-shop:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          no-cache: ${{ github.event.inputs.no_cache == 'true' }}
+
       - name: Save images to tar
         run: |
           docker save fatbigquiz-frontend:latest | gzip > fatbigquiz-frontend.tar.gz
           docker save fatbigquiz-api:latest | gzip > fatbigquiz-api.tar.gz
+          docker save fatbigquiz-shop:latest | gzip > fatbigquiz-shop.tar.gz
           ls -lh fatbigquiz-*.tar.gz
 
       - name: Clean up server disk
@@ -122,7 +135,7 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          source: "fatbigquiz-frontend.tar.gz,fatbigquiz-api.tar.gz"
+          source: "fatbigquiz-frontend.tar.gz,fatbigquiz-api.tar.gz,fatbigquiz-shop.tar.gz"
           target: "/tmp/"
 
       - name: Sync config, tests and scripts to server
@@ -148,12 +161,14 @@ jobs:
             echo "=== Tagging current images for rollback ==="
             docker tag fatbigquiz-frontend:latest fatbigquiz-frontend:rollback 2>/dev/null || true
             docker tag fatbigquiz-api:latest fatbigquiz-api:rollback 2>/dev/null || true
+            docker tag fatbigquiz-shop:latest fatbigquiz-shop:rollback 2>/dev/null || true
 
             # Load new images
             echo "=== Loading new images ==="
             docker load < /tmp/fatbigquiz-frontend.tar.gz
             docker load < /tmp/fatbigquiz-api.tar.gz
-            rm -f /tmp/fatbigquiz-frontend.tar.gz /tmp/fatbigquiz-api.tar.gz
+            docker load < /tmp/fatbigquiz-shop.tar.gz
+            rm -f /tmp/fatbigquiz-frontend.tar.gz /tmp/fatbigquiz-api.tar.gz /tmp/fatbigquiz-shop.tar.gz
 
             # Restart services with new images (db stays up)
             echo "=== Starting new containers ==="
@@ -164,7 +179,10 @@ jobs:
             fi
             # Patch env vars not yet in the GitHub secret
             grep -q EVENTS_SERVICE_URL .env 2>/dev/null || echo 'EVENTS_SERVICE_URL=https://event-manager.laurence.computer/api' >> .env
-            docker compose up -d --no-build frontend api
+            # Stop any standalone fbq_shop container (pre-CI/CD legacy)
+            docker stop fbq_shop 2>/dev/null || true
+            docker rm fbq_shop 2>/dev/null || true
+            docker compose up -d --no-build frontend api shop
 
             # Health check with retries
             echo "=== Health check (waiting 15s) ==="
@@ -174,8 +192,9 @@ jobs:
             for i in $(seq 1 $RETRIES); do
               FRONTEND=$(curl -sf -o /dev/null -w '%{http_code}' http://localhost:3000/ || echo "FAIL")
               API=$(curl -sf -o /dev/null -w '%{http_code}' http://localhost:3001/api/health || echo "FAIL")
-              echo "Attempt $i: Frontend=$FRONTEND API=$API"
-              if [ "$FRONTEND" = "200" ] && [ "$API" = "200" ]; then
+              SHOP=$(curl -sf -o /dev/null -w '%{http_code}' http://localhost:7050/health || echo "FAIL")
+              echo "Attempt $i: Frontend=$FRONTEND API=$API Shop=$SHOP"
+              if [ "$FRONTEND" = "200" ] && [ "$API" = "200" ] && [ "$SHOP" = "200" ]; then
                 HEALTHY=true
                 break
               fi
@@ -270,14 +289,16 @@ jobs:
               echo "=== Deploy successful ==="
               docker rmi fatbigquiz-frontend:rollback 2>/dev/null || true
               docker rmi fatbigquiz-api:rollback 2>/dev/null || true
+              docker rmi fatbigquiz-shop:rollback 2>/dev/null || true
               docker image prune -f || true
             else
               echo "=== HEALTH CHECK FAILED - ROLLING BACK ==="
-              docker compose logs --tail 30 frontend api
+              docker compose logs --tail 30 frontend api shop
 
               docker tag fatbigquiz-frontend:rollback fatbigquiz-frontend:latest 2>/dev/null || true
               docker tag fatbigquiz-api:rollback fatbigquiz-api:latest 2>/dev/null || true
-              docker compose up -d --no-build frontend api
+              docker tag fatbigquiz-shop:rollback fatbigquiz-shop:latest 2>/dev/null || true
+              docker compose up -d --no-build frontend api shop
 
               echo "=== Waiting 15s for rollback containers ==="
               sleep 15

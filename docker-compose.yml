@@ -105,6 +105,47 @@ services:
     networks:
       - fatbigquiz_network
 
+  # Shop Module (products, purchases, discount codes, search, wishlist)
+  shop:
+    image: fatbigquiz-shop:latest
+    build:
+      context: .
+      dockerfile: containers/shop/Dockerfile
+    container_name: fbq_shop
+    restart: unless-stopped
+    ports:
+      - "7050:7050"
+    environment:
+      - NODE_ENV=production
+      - PORT=7050
+      - DATABASE_URL=mysql://fatbigquiz:${DB_PASSWORD}@db:3306/fatbigquiz
+      - ADMIN_API_KEY=${ADMIN_API_KEY}
+      - PAYMENTS_SERVICE_URL=${PAYMENTS_SERVICE_URL}
+      - PAYMENTS_API_KEY=${PAYMENTS_API_KEY}
+      - PAYMENTS_CALLBACK_KEY=${PAYMENTS_CALLBACK_KEY}
+      - STORAGE_SERVICE_URL=${STORAGE_SERVICE_URL}
+      - STORAGE_API_KEY=${STORAGE_API_KEY}
+      - DO_SPACES_REGION=sfo3
+      - DO_SPACES_BUCKET=aitshirts-laurence-dot-computer
+      - DO_SPACES_KEY=${DO_SPACES_KEY}
+      - DO_SPACES_SECRET=${DO_SPACES_SECRET}
+      - DO_SPACES_FOLDER=fat-big-quiz
+      - DO_SPACES_ENDPOINT=https://sfo3.digitaloceanspaces.com
+      - DO_SPACES_CDN_ENDPOINT=https://aitshirts-laurence-dot-computer.sfo3.cdn.digitaloceanspaces.com
+      - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
+      - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7050/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - fatbigquiz_network
+
   # MySQL Database
   db:
     image: mysql:8.0
