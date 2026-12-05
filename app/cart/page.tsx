@@ -209,6 +209,7 @@ const CartPage = () => {
                       <button
                         onClick={handleApplyDiscount}
                         disabled={isApplyingDiscount || !discountInput.trim()}
+                        name="apply_discount_code"
                         className="bg-black text-white text-xs font-medium uppercase tracking-wide px-4 py-2 hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {isApplyingDiscount ? "..." : "Apply"}

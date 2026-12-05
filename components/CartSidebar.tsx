@@ -18,9 +18,63 @@ const CartSidebar = () => {
     closeSidebar,
     removeFromCart,
     calculateTotals,
+    discount,
+    discountedTotal,
+    applyDiscount,
+    removeDiscount,
   } = useProductStore();
 
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [discountInput, setDiscountInput] = useState("");
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [isApplyingDiscount, setIsApplyingDiscount] = useState(false);
+
+  const handleApplyDiscount = async () => {
+    if (!discountInput.trim()) return;
+    setIsApplyingDiscount(true);
+    setDiscountError(null);
+
+    try {
+      const response = await fetch(`${API}/api/discount-codes/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: discountInput.trim(),
+          subtotal: total,
+          productIds: products.map((p) => p.id),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setDiscountError(data.error || "Invalid discount code");
+        console.log("[CartSidebar] Discount code rejected:", discountInput, data.error);
+        return;
+      }
+
+      applyDiscount({
+        code: data.code,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        discountAmount: data.discountAmount,
+      });
+      setDiscountInput("");
+      console.log("[CartSidebar] Discount code applied:", data.code, data.discountAmount);
+    } catch (err) {
+      console.error("[CartSidebar] Discount validation error:", err);
+      setDiscountError("Failed to validate code");
+    } finally {
+      setIsApplyingDiscount(false);
+    }
+  };
+
+  const handleRemoveDiscount = () => {
+    removeDiscount();
+    setDiscountInput("");
+    setDiscountError(null);
+    console.log("[CartSidebar] Discount code removed");
+  };
 
   // Lock body scroll when sidebar is open
   useEffect(() => {
@@ -70,7 +124,7 @@ const CartSidebar = () => {
       const response = await fetch(`${API}/api/checkout`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, discountCode: discount?.code || undefined }),
       });
 
       if (!response.ok) {
@@ -187,14 +241,64 @@ const CartSidebar = () => {
 
         {/* Footer with totals and CTA */}
         {products.length > 0 && (
-          <div className="border-t border-gray-200 px-6 py-4 space-y-4">
+          <div className="border-t border-gray-200 px-6 py-4 space-y-3">
             {/* Subtotal */}
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">Subtotal</span>
-              <span className="text-lg font-semibold text-gray-900">
+              <span className={`text-sm font-semibold text-gray-900 ${discount ? "line-through text-gray-400" : "text-lg"}`}>
                 £{total.toFixed(2)}
               </span>
             </div>
+
+            {/* Discount applied */}
+            {discount && (
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-green-600 flex items-center gap-1">
+                  {discount.code}
+                  <button
+                    onClick={handleRemoveDiscount}
+                    className="text-[10px] text-red-500 hover:text-red-700 underline ml-1"
+                  >
+                    remove
+                  </button>
+                </span>
+                <span className="text-lg font-semibold text-gray-900">
+                  £{discountedTotal.toFixed(2)}
+                </span>
+              </div>
+            )}
+
+            {/* Discount code input */}
+            {!discount && (
+              <div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={discountInput}
+                    onChange={(e) => {
+                      setDiscountInput(e.target.value.toUpperCase());
+                      setDiscountError(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleApplyDiscount();
+                    }}
+                    placeholder="Discount code"
+                    className="flex-1 border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-black"
+                  />
+                  <button
+                    onClick={handleApplyDiscount}
+                    disabled={isApplyingDiscount || !discountInput.trim()}
+                    name="apply_discount_code_sidebar"
+                    className="bg-black text-white text-[10px] font-medium uppercase tracking-wide px-3 py-2 hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isApplyingDiscount ? "..." : "Apply"}
+                  </button>
+                </div>
+                {discountError && (
+                  <p className="text-red-500 text-[10px] mt-1">{discountError}</p>
+                )}
+              </div>
+            )}
 
             {/* Checkout button - goes to Stripe */}
             <button

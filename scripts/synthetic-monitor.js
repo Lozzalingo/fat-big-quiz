@@ -311,7 +311,7 @@ const tests = [
         for (const file of files) {
           if (file.startsWith("http")) continue; // Full URLs skip CDN check
           const cdnUrl = `${CDN_BASE}/${CDN_FOLDER}/downloads/${file}`;
-          const res = await httpGet(cdnUrl);
+          const res = await httpHead(cdnUrl);
           checked++;
           if (res.status === 403 || res.status === 404) {
             missing.push(`${product.title}: ${file} (${res.status})`);
@@ -334,7 +334,7 @@ const tests = [
               const globalFiles = dlData.files.filter((f) => f.isGlobal);
               for (const g of globalFiles) {
                 const cdnUrl = `${CDN_BASE}/${CDN_FOLDER}/global-bonus/${g.originalFileName}`;
-                const res = await httpGet(cdnUrl);
+                const res = await httpHead(cdnUrl);
                 checked++;
                 if (res.status === 403 || res.status === 404) {
                   missing.push(`Global: ${g.fileName} - ${g.originalFileName} (${res.status})`);
@@ -444,6 +444,27 @@ const tests = [
 ];
 
 // ─── HTTP helpers ──────────────────────────────────────────────────────────────
+
+async function httpHead(url) {
+  const start = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: controller.signal,
+      headers: { "User-Agent": "FBQ-SyntheticMonitor/1.0" },
+      redirect: "follow",
+    });
+    clearTimeout(timeout);
+    const headers = Object.fromEntries(res.headers.entries());
+    return { status: res.status, headers, responseTimeMs: Date.now() - start };
+  } catch (err) {
+    clearTimeout(timeout);
+    throw new Error(`${url} - ${err.message}`);
+  }
+}
 
 async function httpGet(url, extraHeaders = {}) {
   const start = Date.now();

@@ -48,8 +48,66 @@ export default function ProductPageClient({
   const { addToCart, calculateTotals, openSidebar, products: cartProducts } = useProductStore();
   const { addToWishlist, removeFromWishlist, wishlist } = useWishlistStore();
 
+  // Discount code state for single-item Buy Now checkout
+  const [discountInput, setDiscountInput] = useState("");
+  const [discountError, setDiscountError] = useState<string | null>(null);
+  const [isApplyingDiscount, setIsApplyingDiscount] = useState(false);
+  const [appliedDiscount, setAppliedDiscount] = useState<{
+    code: string;
+    discountType: string;
+    discountValue: number;
+    discountAmount: number;
+  } | null>(null);
+
   // Check if product is in cart
   const isInCart = cartProducts.some(item => item.id === product.id);
+
+  const handleApplyProductDiscount = async () => {
+    if (!discountInput.trim()) return;
+    setIsApplyingDiscount(true);
+    setDiscountError(null);
+
+    try {
+      const response = await fetch(`${API_BASE}/api/discount-codes/validate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: discountInput.trim(),
+          subtotal: product.price,
+          productIds: [product.id],
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setDiscountError(data.error || "Invalid discount code");
+        console.log("[Product] Discount code rejected:", discountInput, data.error);
+        return;
+      }
+
+      setAppliedDiscount({
+        code: data.code,
+        discountType: data.discountType,
+        discountValue: data.discountValue,
+        discountAmount: data.discountAmount,
+      });
+      setDiscountInput("");
+      console.log("[Product] Discount code applied:", data.code, data.discountAmount);
+    } catch (err) {
+      console.error("[Product] Discount validation error:", err);
+      setDiscountError("Failed to validate code");
+    } finally {
+      setIsApplyingDiscount(false);
+    }
+  };
+
+  const handleRemoveProductDiscount = () => {
+    setAppliedDiscount(null);
+    setDiscountInput("");
+    setDiscountError(null);
+    console.log("[Product] Discount code removed");
+  };
 
   // Track product view
   const hasTracked = useRef(false);
@@ -153,6 +211,7 @@ export default function ProductPageClient({
           description: product.description,
           // Pass user email if logged in (locks email in Stripe checkout)
           email: session?.email || undefined,
+          discountCode: appliedDiscount?.code || undefined,
         }),
       });
 
@@ -188,8 +247,59 @@ export default function ProductPageClient({
       ? FaCalendar
       : FaTicketAlt;
 
+  const displayPrice = appliedDiscount
+    ? Math.max(product.price - appliedDiscount.discountAmount, 0)
+    : product.price;
+
   return (
     <div className="space-y-3">
+      {/* Discount code input */}
+      {!appliedDiscount ? (
+        <div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={discountInput}
+              onChange={(e) => {
+                setDiscountInput(e.target.value.toUpperCase());
+                setDiscountError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleApplyProductDiscount();
+              }}
+              placeholder="Discount code"
+              className="flex-1 border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-black"
+            />
+            <button
+              onClick={handleApplyProductDiscount}
+              disabled={isApplyingDiscount || !discountInput.trim()}
+              name="apply_discount_code_product"
+              className="bg-black text-white text-[10px] font-medium uppercase tracking-wide px-3 py-2 hover:bg-gray-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isApplyingDiscount ? "..." : "Apply"}
+            </button>
+          </div>
+          {discountError && (
+            <p className="text-red-500 text-[10px] mt-1">{discountError}</p>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between border border-green-200 bg-green-50 px-3 py-2">
+          <span className="text-xs text-green-700 font-medium">
+            {appliedDiscount.code} applied
+            {appliedDiscount.discountType === "PERCENTAGE"
+              ? ` (-${appliedDiscount.discountValue}%)`
+              : ` (-£${appliedDiscount.discountAmount.toFixed(2)})`}
+          </span>
+          <button
+            onClick={handleRemoveProductDiscount}
+            className="text-[10px] text-red-500 hover:text-red-700 underline"
+          >
+            remove
+          </button>
+        </div>
+      )}
+
       {/* Buy Now Button */}
       <button
         onClick={handleCheckout}
@@ -202,7 +312,10 @@ export default function ProductPageClient({
         ) : (
           <>
             <Icon className="text-xs" />
-            {ctaText} - £{product.price}
+            {ctaText} - £{displayPrice.toFixed(2)}
+            {appliedDiscount && (
+              <span className="line-through text-white/60 ml-1">£{product.price.toFixed(2)}</span>
+            )}
           </>
         )}
       </button>
