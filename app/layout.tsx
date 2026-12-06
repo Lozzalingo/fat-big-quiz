@@ -10,7 +10,6 @@ import Providers from "@/Providers";
 import "svgmap/dist/svgMap.min.css";
 import { ScrollProvider } from "@/utils/ScrollContext";
 import EnhancedHeader from "@/components/Header/HeaderTop";
-import SubscribePopup from "@lozzalingo/analytics/client/SubscribePopup";
 import ErrorLogger from "@lozzalingo/logging/client";
 
 
@@ -83,20 +82,10 @@ export default function RootLayout({
         <Script src="https://monitor.laurence.computer/static/snippet/sm-error.js" data-site="fat-big-quiz" strategy="afterInteractive" />
         <Script src="https://monitor.laurence.computer/static/snippet/sm-session.js" data-site="fat-big-quiz" strategy="afterInteractive" />
         <Script src="https://monitor.laurence.computer/static/snippet/sm-logs.js" data-site="fat-big-quiz" strategy="afterInteractive" />
+        <Script src="https://form-builder.laurence.computer/embed/5/popup.js" strategy="afterInteractive" />
         <AuthProvider>
           <ScrollProvider>
             <ErrorLogger project="fat-big-quiz" />
-            <SubscribePopup
-              apiBaseUrl={process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3001"}
-              delayMs={45000}
-              heading="Sign Up"
-              buttonText="Sign Up"
-              brandColor="#7c3aed"
-              excludePaths={["/sign-up", "/unsubscribe", "/confirm-subscription", "/quiz-pack", "/quiz-database", "/terms", "/privacy", "/on-stage", "/events", "/admin"]}
-              marketingLabel="I want to hear about new quiz packs, quiz questions, and quiz events"
-              termsUrl="/terms"
-              privacyUrl="/privacy"
-            />
             <EnhancedHeader />
             <CartSidebar />
             <main className="flex-grow">
