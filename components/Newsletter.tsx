@@ -13,6 +13,8 @@ const Newsletter = () => {
     container.appendChild(script);
     return () => {
       if (container.contains(script)) container.removeChild(script);
+      const iframe = container.querySelector('iframe');
+      if (iframe && container.contains(iframe)) container.removeChild(iframe);
     };
   }, []);
 
