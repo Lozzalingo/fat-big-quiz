@@ -654,6 +654,98 @@ app.get('/api/download/:purchaseId/:token', async (req, res) => {
   }
 });
 
+// ─── Zip Download Route ─────────────────────────────────────────────────────────
+
+app.get('/api/download/zip/:purchaseId/:token', async (req, res) => {
+  try {
+    const { purchaseId, token } = req.params;
+
+    const downloadSecret = process.env.DOWNLOAD_SECRET;
+    if (!downloadSecret) {
+      console.error('[Download] DOWNLOAD_SECRET not configured');
+      return res.status(500).json({ error: 'Server misconfigured' });
+    }
+
+    if (!token || token.length !== 64 || !/^[a-f0-9]{64}$/.test(token)) {
+      return res.status(403).json({ error: 'Invalid download token' });
+    }
+
+    const purchase = await prisma.purchase.findUnique({
+      where: { id: purchaseId },
+      include: { product: { select: { downloadFile: true, title: true } } },
+    });
+
+    if (!purchase || !purchase.downloadToken) {
+      return res.status(404).json({ error: 'Purchase not found' });
+    }
+
+    if (purchase.expiresAt && new Date(purchase.expiresAt) < new Date()) {
+      return res.status(410).json({ error: 'Download link expired' });
+    }
+
+    // Gather all product files
+    let productFiles = [];
+    try {
+      const parsed = JSON.parse(purchase.product.downloadFile);
+      productFiles = Array.isArray(parsed) ? parsed : [purchase.product.downloadFile];
+    } catch {
+      productFiles = [purchase.product.downloadFile];
+    }
+
+    // Gather global bonus files
+    const globalFiles = await prisma.globalDownloadFile.findMany({
+      where: { isActive: true },
+      orderBy: { displayOrder: 'asc' },
+    });
+
+    const archiver = require('archiver');
+    const zipName = `${purchase.product.title.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/ +/g, '-')}.zip`;
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${zipName}"`);
+
+    const archive = archiver('zip', { zlib: { level: 6 } });
+    archive.on('error', (err) => {
+      console.error('[Download] Zip archive error:', err.message);
+      if (!res.headersSent) res.status(500).json({ error: 'Failed to create zip' });
+    });
+    archive.pipe(res);
+
+    // Add product files
+    for (const fileName of productFiles) {
+      const key = `${FOLDER}/downloads/${fileName}`;
+      const cleanName = fileName.replace(/_\d{13}(\.[^.]+)$/, '$1');
+      try {
+        const s3Response = await getFromSpaces(key);
+        archive.append(s3Response.Body, { name: cleanName });
+      } catch (err) {
+        console.error('[Download] Zip - failed to fetch product file:', fileName, err.message);
+      }
+    }
+
+    // Add global bonus files
+    for (const globalFile of globalFiles) {
+      const key = `${FOLDER}/global-bonus/${globalFile.fileName}`;
+      const fileExt = globalFile.fileName.match(/(\.[^.]+)$/)?.[1] || '';
+      const baseTitle = globalFile.title || globalFile.fileName.replace(/_\d{13}(\.[^.]+)$/, '$1');
+      const cleanName = baseTitle.includes('.') ? baseTitle : baseTitle + fileExt;
+      try {
+        const s3Response = await getFromSpaces(key);
+        archive.append(s3Response.Body, { name: cleanName });
+      } catch (err) {
+        console.error('[Download] Zip - failed to fetch global file:', globalFile.fileName, err.message);
+      }
+    }
+
+    console.log('[Download] Zip created for purchase:', purchaseId, 'product:', purchase.product.title);
+    await archive.finalize();
+
+  } catch (error) {
+    console.error('[Download] Zip error:', error.message);
+    if (!res.headersSent) return res.status(500).json({ error: 'Error creating zip' });
+  }
+});
+
 // ─── Email Endpoints (internal use only - called by Stripe webhook) ─────────────
 // Rate limit email endpoints to prevent abuse (5 per minute per IP)
 const emailLimits = new Map();
