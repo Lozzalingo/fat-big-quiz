@@ -132,6 +132,7 @@ services:
       - DO_SPACES_FOLDER=fat-big-quiz
       - DO_SPACES_ENDPOINT=https://sfo3.digitaloceanspaces.com
       - DO_SPACES_CDN_ENDPOINT=https://aitshirts-laurence-dot-computer.sfo3.cdn.digitaloceanspaces.com
+      - DOWNLOAD_SECRET=${DOWNLOAD_SECRET}
       - AUTH_SERVICE_URL=${AUTH_SERVICE_URL}
       - AUTH_JWT_SECRET=${AUTH_JWT_SECRET}
     healthcheck:
