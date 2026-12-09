@@ -617,7 +617,9 @@ app.get('/api/download/:purchaseId/:token', async (req, res) => {
       const globalFile = globalFiles[globalIndex];
       fileName = globalFile.fileName;
       key = `${FOLDER}/global-bonus/${fileName}`;
-      cleanName = globalFile.title || fileName.replace(/_\d{13}(\.[^.]+)$/, '$1');
+      const fileExt = fileName.match(/(\.[^.]+)$/)?.[1] || '';
+      const baseTitle = globalFile.title || fileName.replace(/_\d{13}(\.[^.]+)$/, '$1');
+      cleanName = baseTitle.includes('.') ? baseTitle : baseTitle + fileExt;
     } else {
       let files = [];
       try {
