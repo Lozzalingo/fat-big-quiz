@@ -254,7 +254,7 @@ export default function DownloadPage() {
               Back to Shop
             </Link>
             <a
-              href="mailto:support@fatbigquiz.com"
+              href="mailto:info@fatbigquiz.com"
               className="flex items-center justify-center gap-2 w-full bg-background text-text-primary font-semibold py-3 px-6 rounded-lg hover:bg-border transition"
             >
               <FaEnvelope />
