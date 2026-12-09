@@ -182,7 +182,7 @@ jobs:
             # Stop any standalone fbq_shop container (pre-CI/CD legacy)
             docker stop fbq_shop 2>/dev/null || true
             docker rm fbq_shop 2>/dev/null || true
-            docker compose up -d --no-build frontend api shop
+            docker compose --env-file .env up -d --no-build frontend api shop
 
             # Health check with retries
             echo "=== Health check (waiting 15s) ==="
@@ -298,7 +298,7 @@ jobs:
               docker tag fatbigquiz-frontend:rollback fatbigquiz-frontend:latest 2>/dev/null || true
               docker tag fatbigquiz-api:rollback fatbigquiz-api:latest 2>/dev/null || true
               docker tag fatbigquiz-shop:rollback fatbigquiz-shop:latest 2>/dev/null || true
-              docker compose up -d --no-build frontend api shop
+              docker compose --env-file .env up -d --no-build frontend api shop
 
               echo "=== Waiting 15s for rollback containers ==="
               sleep 15
