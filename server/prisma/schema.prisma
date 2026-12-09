@@ -28,6 +28,7 @@ model Product {
   features        String?                  @db.LongText // JSON array of features for landing page
   videoUrl        String?                  // YouTube or video embed URL
   displayOrder    Int                      @default(0)  // Sort order for admin listing
+  isFeatured      Boolean                  @default(false) // Pin to top of shop listing
   quizFormatId    String?                  // Reference to QuizFormat
   tags            String?                  @db.Text // JSON array of tag strings
 

@@ -51,6 +51,7 @@ const DashboardProductDetails = ({
     price: number;
     manufacturer: string;
     inStock: number;
+    isFeatured: boolean;
     mainImage: string;
     description: string;
     slug: string;
@@ -65,6 +66,7 @@ const DashboardProductDetails = ({
     price: 0,
     manufacturer: "",
     inStock: 1,
+    isFeatured: false,
     mainImage: "",
     description: "",
     slug: "",
@@ -128,6 +130,7 @@ const DashboardProductDetails = ({
           price: productData.price || 0,
           manufacturer: productData.manufacturer || "",
           inStock: productData.inStock ?? 1,
+          isFeatured: productData.isFeatured || false,
           mainImage: productData.mainImage || "",
           description: productData.description || "",
           slug: productData.slug || "",
@@ -476,6 +479,7 @@ const DashboardProductDetails = ({
       ...productToSubmit,
       categoryIds: selectedCategoryIds,
       quizFormatId: product.quizFormatId || null,
+      isFeatured: product.isFeatured,
       tags: tags,
     };
 
@@ -1052,6 +1056,38 @@ const DashboardProductDetails = ({
                   <option value={0}>Out of stock</option>
                 </select>
               </div>
+            </div>
+
+            {/* Featured toggle */}
+            <div className="mt-6 pt-6 border-t border-gray-100">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-gray-700">Featured listing</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Featured products are pinned to the top of the shop. Use this for seasonal or promotional items (e.g. Christmas packs).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProduct({ ...product, isFeatured: !product.isFeatured })}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    product.isFeatured ? 'bg-amber-500' : 'bg-gray-200'
+                  }`}
+                  role="switch"
+                  aria-checked={product.isFeatured}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition duration-200 ease-in-out ${
+                      product.isFeatured ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+              {product.isFeatured && (
+                <p className="mt-2 text-xs text-amber-600 font-medium">
+                  This listing will appear at the top of the shop.
+                </p>
+              )}
             </div>
           </div>
 

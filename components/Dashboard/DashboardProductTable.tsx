@@ -3,7 +3,7 @@ import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import CustomButton from "@/components/CustomButton";
 import { getProductImageUrl } from "@/utils/cdn";
-import { FaTrash, FaCopy, FaGripVertical } from "react-icons/fa";
+import { FaTrash, FaCopy, FaGripVertical, FaStar } from "react-icons/fa";
 import toast from "react-hot-toast";
 
 interface Product {
@@ -14,6 +14,7 @@ interface Product {
   inStock: boolean;
   price: number;
   displayOrder?: number;
+  isFeatured?: boolean;
 }
 
 const DashboardProductTable = () => {
@@ -260,7 +261,14 @@ const DashboardProductTable = () => {
                         </div>
                       </div>
                       <div>
-                        <div className="font-bold">{product?.title}</div>
+                        <div className="font-bold flex items-center gap-1.5">
+                          {product?.title}
+                          {product?.isFeatured && (
+                            <span title="Featured - pinned to top of shop">
+                              <FaStar className="text-amber-400 text-xs" />
+                            </span>
+                          )}
+                        </div>
                         <div className="text-sm opacity-50">
                           {product?.manufacturer}
                         </div>

@@ -249,7 +249,7 @@ async function getAllProducts(request, response) {
     }
 
     if (sortByValue === "defaultSort") {
-      sortObj = { displayOrder: "asc" };
+      sortObj = [{ isFeatured: "desc" }, { displayOrder: "asc" }];
     } else if (sortByValue === "titleAsc") {
       sortObj = {
         title: "asc",
@@ -365,6 +365,7 @@ async function createProduct(request, response) {
       categoryIds, // NEW: Array of category IDs for many-to-many
       quizFormatId, // NEW: Quiz format ID
       inStock,
+      isFeatured,
       productType,
       downloadFile,
       features,
@@ -384,6 +385,7 @@ async function createProduct(request, response) {
         categoryId, // Keep legacy field for now
         quizFormatId: quizFormatId || null,
         inStock,
+        isFeatured: isFeatured || false,
         productType: productType || "PHYSICAL",
         downloadFile: downloadFile || null,
         features: features || null,
@@ -426,6 +428,7 @@ async function updateProduct(request, response) {
       categoryIds, // NEW: Array of category IDs for many-to-many
       quizFormatId, // NEW: Quiz format ID
       inStock,
+      isFeatured,
       productType,
       downloadFile,
       features,
@@ -461,6 +464,7 @@ async function updateProduct(request, response) {
         categoryId: resolvedCategoryId,
         quizFormatId: quizFormatId !== undefined ? quizFormatId : existingProduct.quizFormatId,
         inStock,
+        isFeatured: isFeatured !== undefined ? isFeatured : existingProduct.isFeatured,
         productType: productType || existingProduct.productType,
         downloadFile: downloadFile !== undefined ? downloadFile : existingProduct.downloadFile,
         features: features !== undefined ? features : existingProduct.features,
