@@ -89,7 +89,7 @@ const Footer = () => {
                 <FaTwitter />
               </a>
               <a
-                href="mailto:contact@fatbigquiz.com"
+                href="mailto:info@fatbigquiz.com"
                 className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition"
                 aria-label="Email"
               >
