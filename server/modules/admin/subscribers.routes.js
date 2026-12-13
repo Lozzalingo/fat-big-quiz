@@ -32,8 +32,14 @@ function subscribeRateLimit(req, res, next) {
   next();
 }
 
+// POST /api/subscribers is disabled - all subscription flows now go through form-builder
+// (which has honeypot protection and rate limiting). Return 410 Gone to bots and stale clients.
+router.post('/', (req, res) => {
+  console.log('[Subscriber] POST /api/subscribers rejected - endpoint retired (410). IP:', req.ip, 'email:', req.body?.email || 'none');
+  return res.status(410).json({ error: 'This endpoint has been retired. Please use the subscription form on the website.' });
+});
+
 router.route('/')
-  .post(subscribeRateLimit, validate(subscriberCreate), createSubscriber)
   .get(getAllSubscribers);
 
 router.post('/unsubscribe', subscribeRateLimit, validate(subscriberUnsubscribe), unsubscribe);

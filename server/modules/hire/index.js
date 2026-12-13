@@ -43,40 +43,8 @@ function registerRoutes(app) {
         return res.status(400).json({ error: 'Please provide a valid email address.' });
       }
 
-      // Store as a subscriber/lead via the internal subscribers API
-      try {
-        const subscriberRes = await fetch(`http://127.0.0.1:${process.env.PORT || 3001}/api/subscribers`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: contactEmail,
-            name: contactName,
-            source: 'hire-enquiry',
-            metadata: JSON.stringify({
-              tier,
-              frequency,
-              preferredDay,
-              preferredTime,
-              duration,
-              venueAddress,
-              venueType,
-              venueCapacity,
-              message,
-              contactPhone,
-              submittedAt: new Date().toISOString(),
-            }),
-          }),
-        });
-
-        if (!subscriberRes.ok) {
-          const errText = await subscriberRes.text();
-          console.error('[HireEnquiry] Subscriber API error:', errText);
-        } else {
-          console.log('[HireEnquiry] Stored as subscriber lead');
-        }
-      } catch (subErr) {
-        console.error('[HireEnquiry] Failed to store subscriber:', subErr.message);
-      }
+      // Note: hire enquiry leads are captured via email notification to admin.
+      // The legacy POST /api/subscribers call has been removed - that endpoint is retired.
 
       console.log('[HireEnquiry] Enquiry processed successfully for:', venueAddress);
 
